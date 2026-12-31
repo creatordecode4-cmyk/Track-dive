@@ -43,6 +43,7 @@ async function until(what, check, seconds = 30) {
     await wait(500);
   }
   shot('failed');
+  console.log(log().split('\n').filter((l) => /FakeVoice|RecognitionService|SpeechRecogni/.test(l)).slice(-15).join('\n'));
   let texts = [];
   try { texts = screen().map((n) => n.text).filter(Boolean); } catch { /* the message below is enough */ }
   throw new Error(`Never happened: ${what}. On screen: ${JSON.stringify(texts)} ${last ?? ''}`);

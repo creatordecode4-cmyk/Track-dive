@@ -64,7 +64,10 @@ class Panel(private val context: Context, inflater: LayoutInflater, private val 
 
     fun destroy() {
         closed = true
-        recognizer?.destroy() // also stops the microphone
+        recognizer?.let {
+            it.cancel() // the microphone goes off now
+            main.post(it::destroy) // cancel is a message to this thread too, so it must be handled first
+        }
         voice.shutdown()
         web.destroy()
     }
