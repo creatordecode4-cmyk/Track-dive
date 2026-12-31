@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No connect-src and no form-action: the browser itself blocks this page from sending the key anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>Signing key</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Android app ki signing key</h1>
+    <p>Yeh page sirf app ke owner ke liye hai. Key isi phone me banti hai aur yahan se kahin bheji nahi jaati.</p>
+    <p><strong>Key sirf ek baar banao.</strong> Nayi key se bani app purani app ko update nahi kar sakti.</p>
+    <p><button type="button" id="make">Key banao aur copy karo</button></p>
+    <p id="status" role="status"></p>
+    <p>Copy hone ke baad ise sirf GitHub ke Secret box me paste karo. Chat, email ya screenshot me kabhi nahi.</p>
+  </main>
+  <script type="module" src="signing-key.js"></script>
+</body>
+</html>

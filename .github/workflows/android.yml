@@ -1,0 +1,113 @@
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/peaceful-keller-tfdba5]
+    paths: [android/**, parser.js, config.js, ask.js, chat.css, api/**, tests/**, .github/workflows/android.yml]
+
+permissions:
+  contents: read
+
+concurrency: android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Command, server and bubble tests
+        run: |
+          npm test
+          npm install --no-save --no-package-lock --silent playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium > /dev/null
+          node --test tests/panel.test.js
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain :app:lintRelease :app:assembleRelease :fakevoice:assembleDebug
+      - name: The same key always gives the same certificate
+        run: |
+          export SIGNING_KEY="$(openssl genrsa 3072 2> /dev/null)"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          mkdir apks
+          cp "$apk" android/fakevoice/build/outputs/apk/debug/fakevoice-debug.apk apks/
+          android/sign.sh "$apk" apks/test.apk
+          sleep 1
+          android/sign.sh "$apk" again.apk
+          certificate() { "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256'; }
+          test "$(certificate apks/test.apk)" = "$(certificate again.apk)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: apks
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - name: Start an Android phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0' || { tail -50 emulator.log; exit 1; }
+      - name: Use the app on it
+        run: APP=apks/test.apk FAKE_VOICE=apks/fakevoice-debug.apk node --test android/e2e.test.js
+      - name: Crash log
+        if: failure()
+        run: adb logcat -d | grep -E 'AndroidRuntime|trackdive|chromium' | tail -80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.api }}
+          path: shots
+
+  release:
+    needs: emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - name: Sign and publish
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo '::warning::No release: add the secret ANDROID_SIGNING_KEY first (see README), then run this workflow again.'
+            exit 0
+          fi
+          android/sign.sh apks/app-release-unsigned.apk TrackDive.apk
+          certificate() { "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256'; }
+          certificate TrackDive.apk
+          if gh release view > /dev/null 2>&1; then
+            gh release download --pattern TrackDive.apk --output previous.apk
+            if [ "$(certificate previous.apk)" != "$(certificate TrackDive.apk)" ]; then
+              echo '::error::The signing key has changed, so phones would refuse this update. Put the first key back.'
+              exit 1
+            fi
+          fi
+          gh release create "android-$GITHUB_RUN_NUMBER" TrackDive.apk --target "$GITHUB_SHA" --latest --title "TrackDive Android 4.$GITHUB_RUN_NUMBER" --notes 'Phone par TrackDive.apk download karke install karo. Steps README me hain.'

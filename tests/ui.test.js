@@ -2,6 +2,7 @@
 // The microphone, the voice and the AI answers here are fakes: the real ones are NOT covered.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { createPrivateKey } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { APP_NAME, MAX_MESSAGES, MAX_TEXT } from '../config.js';
 import { serve } from './serve.js';
@@ -491,5 +492,21 @@ test('Chromium reports the app as installable', async () => {
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   // Test contexts are always incognito, where installing is switched off.
   assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito'), []);
+  await context.close();
+});
+
+test('the signing key page copies a usable key and cannot send it anywhere', async () => {
+  const { page, context, seen } = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(`${base}signing-key.html`);
+  await page.tap('#make');
+  await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Key copy'));
+  const pem = await page.evaluate(() => navigator.clipboard.readText());
+  const key = createPrivateKey(pem);
+  assert.deepEqual([key.asymmetricKeyType, key.asymmetricKeyDetails.modulusLength], ['rsa', 3072]);
+  await page.tap('#make');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pem, 'a second tap copies the same key');
+  assert.ok(!(await page.content()).includes('PRIVATE'));
+  assert.equal(await page.evaluate(() => fetch('/x', { method: 'POST' }).then(() => 'sent', () => 'blocked')), 'blocked');
+  assert.deepEqual(seen.outside, []);
   await context.close();
 });
