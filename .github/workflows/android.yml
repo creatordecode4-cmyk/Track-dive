@@ -76,6 +76,10 @@ jobs:
       - name: Crash log
         if: failure()
         run: timeout 20 adb logcat -d | grep -E 'AndroidRuntime|trackdive|chromium' | tail -80
+      - name: Small screenshots in the log
+        if: always()
+        run: |
+          for f in shots/*.png; do echo "SHOT $f $(convert "$f" -resize 270x -quality 60 jpg:- | base64 -w0)"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

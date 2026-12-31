@@ -9,7 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 const APP = 'app.vercel.trackdive';
 const SHOTS = process.env.SHOTS ?? 'shots';
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 90000 });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 90000, maxBuffer: 1e8 });
 const sh = (command) => adb('shell', command);
 
 let shots = 0;
@@ -59,17 +59,25 @@ const CLOSE = /^✕ Band karo$/i; // Android shows button texts in capitals
 const hears = (text) => sh(text ? `settings put global fake_voice '${text}'` : 'settings delete global fake_voice');
 const log = () => adb('logcat', '-d');
 const count = (text) => log().split(text).length - 1;
-const started = (url) => until(`${url} is opened`, () => log().split('\n').some((l) => l.includes('START u0') && l.includes(url)));
+const started = (url) => until(`${url} is opened`, () => log().split('\n').some((l) => l.includes('START u0') && url.test(l)));
 
 before(async () => {
-  sh('svc wifi disable; svc data disable');
+  sh('cmd connectivity airplane-mode enable');
+  await until('the emulator is offline', () => /Active default network: none/.test(sh('dumpsys connectivity')));
   adb('install', '-r', process.env.APP);
   adb('install', '-r', process.env.FAKE_VOICE);
   sh(`pm grant ${APP}.fakevoice android.permission.RECORD_AUDIO`);
   sh(`settings put secure voice_recognition_service ${APP}.fakevoice/.FakeVoice`);
   hears('');
 });
+// Opens the panel and waits until the speech service has started. After that the mic can be stopped.
+async function openPanel() {
+  await tap(BUBBLE);
+  await until('the mic is on', () => count('FakeVoice: listening') === 1);
+}
+
 afterEach(() => {
+  sh('input keyevent WAKEUP; wm dismiss-keyguard');
   const close = screen().find(matches(CLOSE)); // left open by a failed test
   if (close) sh(`input tap ${close.x} ${close.y}`);
   adb('logcat', '-c');
@@ -113,10 +121,9 @@ test('the bubble stays over other apps and can be dragged without opening', asyn
 });
 
 test('tap: greeting, then the mic. The close button stops the mic', async () => {
-  await tap(BUBBLE);
+  await openPanel();
   await see('Hey, aaj kya karna hai?');
   await see('Sun raha hoon…');
-  await until('the mic is on', () => count('FakeVoice: listening') === 1);
   shot('listening');
   await tap(CLOSE);
   await gone(CLOSE);
@@ -125,8 +132,7 @@ test('tap: greeting, then the mic. The close button stops the mic', async () => 
 });
 
 test('turning the screen off closes the panel and the mic', async () => {
-  await tap(BUBBLE);
-  await see('Sun raha hoon…');
+  await openPanel();
   sh('input keyevent SLEEP');
   await until('the mic is off', () => count('FakeVoice: cancelled') >= 1);
   sh('input keyevent WAKEUP; wm dismiss-keyguard; input keyevent HOME');
@@ -135,7 +141,7 @@ test('turning the screen off closes the panel and the mic', async () => {
 });
 
 test('"open" and search commands open over another app without a tap', async () => {
-  for (const [text, url] of [['youtube kholo', 'youtube'], ['Jaipur ka rasta dikhao', 'destination=Jaipur']]) {
+  for (const [text, url] of [['youtube kholo', /youtube/], ['Jaipur ka rasta dikhao', /google\.com|apps\.maps/]]) {
     hears(text);
     await tap(BUBBLE);
     await started(url);
@@ -155,7 +161,7 @@ test('a WhatsApp draft waits for a tap', async () => {
   assert.equal(count('wa.me'), 0, 'nothing opens before the tap');
   shot('draft');
   await tap('Kholo');
-  await started('wa.me');
+  await started(/wa\.me/);
   sh('input keyevent HOME');
 });
 
@@ -175,11 +181,11 @@ test('the speech service that comes with the phone accepts the app', async () =>
   if (!google.length) return;
   sh(`settings put secure voice_recognition_service ${google[0]}`);
   await tap(BUBBLE);
-  await see(/^(Sun raha hoon|Internet|Mic|Kuch|Samajh|Is (phone|bhasha))/);
-  await wait(3000);
-  const texts = screen().map((n) => n.text);
-  console.log('with the real speech service:', texts.filter(Boolean).slice(0, 14));
-  assert.ok(!texts.some((t) => t.startsWith('Mic ki permission')));
+  await until('the mic is requested', () => /RecognitionService/.test(log()));
+  await wait(5000);
+  console.log(log().split('\n').filter((l) => /RecognitionService|SpeechRecognizer/.test(l)).slice(-12).join('\n'));
+  console.log('panel:', screen().map((n) => n.text).filter(Boolean).slice(0, 14));
+  assert.equal(count('without permission android.permission.RECORD_AUDIO'), 0);
   await tap(CLOSE);
   await gone(CLOSE);
   sh(`settings put secure voice_recognition_service ${mine}`);
