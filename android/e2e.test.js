@@ -43,6 +43,15 @@ async function until(what, check, seconds = 30) {
     await wait(500);
   }
   shot('failed');
+  for (const command of [
+    `appops get ${APP} RECORD_AUDIO; appops get ${APP}.fakevoice RECORD_AUDIO`,
+    `dumpsys activity services ${APP} | grep -iE 'ServiceRecord|foreground|while|types|allow' | head -40`,
+    `dumpsys activity processes | grep -E '(trackdive|curCapab|curProcState|mCurCap)' | head -30`,
+    `dumpsys activity processes | grep -A40 'APP.*trackdive' | grep -iE 'ProcessRecord|state|capab|foregroundS' | head -40`,
+    `logcat -d | grep -iE 'speech|recogni|appops|PermissionChecker|FakeVoice|RECORD_AUDIO|ActivityTaskManager|microphone' | tail -40`,
+  ]) {
+    try { console.log(`$ ${command}\n${sh(command)}`); } catch { /* only a hint */ }
+  }
   let texts = [];
   try { texts = screen().map((n) => n.text).filter(Boolean); } catch { /* the message below is enough */ }
   throw new Error(`Never happened: ${what}. On screen: ${JSON.stringify(texts)} ${last ?? ''}`);
@@ -162,6 +171,22 @@ test('a question goes to the assistant, and being offline is explained', async (
   shot('offline');
   await tap(CLOSE);
   await gone(CLOSE);
+});
+
+test('the speech service that comes with the phone accepts the app', async () => {
+  const mine = sh('settings get secure voice_recognition_service').trim();
+  const google = sh('cmd package query-services --brief -a android.speech.RecognitionService').split('\n').map((l) => l.trim()).filter((l) => l.includes('/') && !l.includes('fakevoice'));
+  console.log('speech services on this phone:', google);
+  if (!google.length) return;
+  sh(`settings put secure voice_recognition_service ${google[0]}`);
+  await tap(BUBBLE);
+  await see('Sun raha hoon…');
+  await wait(4000);
+  console.log('after 4 seconds:', screen().map((n) => n.text).filter(Boolean).slice(0, 14));
+  assert.ok(!screen().some(matches(/^Mic ki permission/)));
+  await tap(CLOSE);
+  await gone(CLOSE);
+  sh(`settings put secure voice_recognition_service ${mine}`);
 });
 
 test('"Band karo" in the notification removes the bubble and the service', async () => {
