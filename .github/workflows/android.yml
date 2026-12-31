@@ -79,8 +79,16 @@ jobs:
       - name: Small screenshots in the log
         if: always()
         run: |
-          sudo apt-get install -y imagemagick > /dev/null 2>&1
-          for f in shots/*.png; do echo "SHOT $f $(convert "$f" -resize 270x -quality 60 jpg:- | base64 -w0)"; done
+          pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob('shots/*.png')):
+              small = Image.open(f).convert('RGB').resize((270, 600))
+              out = io.BytesIO()
+              small.save(out, 'JPEG', quality=60)
+              print('SHOT', f, base64.b64encode(out.getvalue()).decode(), flush=True)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

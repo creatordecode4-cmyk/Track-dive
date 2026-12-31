@@ -121,13 +121,19 @@ test('the bubble stays over other apps and can be dragged without opening', asyn
   shot('bubble');
 });
 
-test('tap: greeting, then the mic. The close button stops the mic', async () => {
+test('tap: greeting, then the mic', async () => {
   await openPanel();
+  shot('listening');
   await see('Hey, aaj kya karna hai?');
   await see('Sun raha hoon…');
-  shot('listening');
   await tap(CLOSE);
   await gone(CLOSE);
+});
+
+// At once, because Android 16 ends a silent session by itself after some seconds.
+test('the close button stops the mic', async () => {
+  await openPanel();
+  await tap(CLOSE);
   await until('the mic is off', () => count('FakeVoice: cancelled') >= 1);
   await see(BUBBLE);
 });
