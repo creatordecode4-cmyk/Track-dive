@@ -45,7 +45,9 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd # otherwise avdmanager and the emulator use different folders
     strategy:
       fail-fast: false
       matrix:
@@ -64,15 +66,16 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0' || { tail -50 emulator.log; exit 1; }
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0' || { tail -50 emulator.log; exit 1; }
       - name: Use the app on it
         run: APP=apks/test.apk FAKE_VOICE=apks/fakevoice-debug.apk node --test android/e2e.test.js
       - name: Crash log
         if: failure()
-        run: adb logcat -d | grep -E 'AndroidRuntime|trackdive|chromium' | tail -80
+        run: timeout 20 adb logcat -d | grep -E 'AndroidRuntime|trackdive|chromium' | tail -80
       - uses: actions/upload-artifact@v4
         if: always()
         with:
