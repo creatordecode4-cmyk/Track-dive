@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Android refuses a speaker's app that the speech service cannot see. Real services see all apps. -->
+    <queries><package android:name="app.vercel.trackdive" /></queries>
     <application android:label="Fake voice">
         <service android:name=".FakeVoice" android:exported="true">
             <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>

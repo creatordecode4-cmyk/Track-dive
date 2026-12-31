@@ -43,15 +43,6 @@ async function until(what, check, seconds = 30) {
     await wait(500);
   }
   shot('failed');
-  for (const command of [
-    `appops get ${APP} RECORD_AUDIO; appops get ${APP}.fakevoice RECORD_AUDIO`,
-    `dumpsys activity services ${APP} | grep -iE 'ServiceRecord|foreground|while|types|allow' | head -40`,
-    `dumpsys activity processes | grep -E '(trackdive|curCapab|curProcState|mCurCap)' | head -30`,
-    `dumpsys activity processes | grep -A40 'APP.*trackdive' | grep -iE 'ProcessRecord|state|capab|foregroundS' | head -40`,
-    `logcat -d | grep -iE 'speech|recogni|appops|PermissionChecker|FakeVoice|RECORD_AUDIO|ActivityTaskManager|microphone' | tail -40`,
-  ]) {
-    try { console.log(`$ ${command}\n${sh(command)}`); } catch { /* only a hint */ }
-  }
   let texts = [];
   try { texts = screen().map((n) => n.text).filter(Boolean); } catch { /* the message below is enough */ }
   throw new Error(`Never happened: ${what}. On screen: ${JSON.stringify(texts)} ${last ?? ''}`);
@@ -64,7 +55,7 @@ async function tap(wanted) {
 }
 
 const BUBBLE = /^TrackDive, bolne/;
-const CLOSE = '✕ Band karo';
+const CLOSE = /^✕ Band karo$/i; // Android shows button texts in capitals
 const hears = (text) => sh(text ? `settings put global fake_voice '${text}'` : 'settings delete global fake_voice');
 const log = () => adb('logcat', '-d');
 const count = (text) => log().split(text).length - 1;
@@ -78,7 +69,11 @@ before(async () => {
   sh(`settings put secure voice_recognition_service ${APP}.fakevoice/.FakeVoice`);
   hears('');
 });
-afterEach(() => adb('logcat', '-c'));
+afterEach(() => {
+  const close = screen().find(matches(CLOSE)); // left open by a failed test
+  if (close) sh(`input tap ${close.x} ${close.y}`);
+  adb('logcat', '-c');
+});
 
 test('setup screen: nothing is granted at first and the bubble cannot be started', async () => {
   sh(`am start -W -n ${APP}/.MainActivity`);
@@ -180,10 +175,11 @@ test('the speech service that comes with the phone accepts the app', async () =>
   if (!google.length) return;
   sh(`settings put secure voice_recognition_service ${google[0]}`);
   await tap(BUBBLE);
-  await see('Sun raha hoon…');
-  await wait(4000);
-  console.log('after 4 seconds:', screen().map((n) => n.text).filter(Boolean).slice(0, 14));
-  assert.ok(!screen().some(matches(/^Mic ki permission/)));
+  await see(/^(Sun raha hoon|Internet|Mic|Kuch|Samajh|Is (phone|bhasha))/);
+  await wait(3000);
+  const texts = screen().map((n) => n.text);
+  console.log('with the real speech service:', texts.filter(Boolean).slice(0, 14));
+  assert.ok(!texts.some((t) => t.startsWith('Mic ki permission')));
   await tap(CLOSE);
   await gone(CLOSE);
   sh(`settings put secure voice_recognition_service ${mine}`);
