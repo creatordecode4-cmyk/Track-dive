@@ -1,6 +1,6 @@
 # Bugs
 
-Every fixed parser bug has a regression test in `tests/parser.test.js`.
+Every fixed bug has a regression test in `tests/`.
 
 ## Fixed
 
@@ -23,6 +23,8 @@ Every fixed parser bug has a regression test in `tests/parser.test.js`.
 | 15 | "mera gmail kholo", "मेरे जीमेल खोलो" were not understood, "mera youtube kholo" searched for "mera" | Filler words stayed in the name | Filler words are ignored in open commands |
 | 16 | "youtube par mujhe tumse pyar hai" lost "mujhe" | Filler words were also removed from search text | They are now removed only before the command |
 | 17 | "gmail.com kholo" opened google.com | The name was replaced by part of the wrong address | The name itself is used |
+| 18 | Phones that cannot encode sound (iOS before 26) got a video with raw PCM sound after a speed change | The library falls back to PCM, which many players cannot play in an MP4 | PCM is not allowed, the app asks to remove the sound first |
+| 19 | "shuru se 10 second kaato", "aakhri ke 5 second hatao", "awaj hatao", "पंद्रह सेकंड" were not understood | Missing phrasings | Added to the video rules |
 
 ## Known limits (not fixed)
 
@@ -33,8 +35,15 @@ Every fixed parser bug has a regression test in `tests/parser.test.js`.
 - "2024-25" is treated as a subtraction.
 - Old browsers (for example iOS before 16.4) cannot run the app.
 
+- Changing the speed also changes the pitch of the sound.
+- If the browser cannot encode AAC sound, a speed change saves Opus sound in the MP4. Some apps or phones may play that without sound.
+- "upar likho" only writes at the top, up to 100 letters. New text replaces the old text.
+- The new video is built in memory, so files over 300 MB (100 MB on phones with 2 GB memory or less) are refused.
+
 ## Never tested
 
 - Real microphone, real Hindi or English voices, noise, accents.
 - Real phones: Android, iPhone, installed app, opening the WhatsApp, YouTube and Maps apps or the dialer.
+- Video editing on a real phone: speed, heat, memory, sharing, HEVC, HDR and 4K videos. The tests used H.264, VP9, AAC and Opus in desktop Chromium.
+- Safari and Firefox.
 - Screen readers.

@@ -2,9 +2,9 @@
 // Hindi patterns are written for NFC text, where nukta letters are two characters.
 
 // Matches whole words in both scripts (\b only understands Latin letters).
-const word = (src, flags = 'iu') =>
+export const word = (src, flags = 'iu') =>
   new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${src})(?![\\p{L}\\p{M}\\p{N}])`.normalize('NFC'), flags);
-const line = (src) => new RegExp(`^(?:${src})$`.normalize('NFC'), 'iu');
+export const line = (src) => new RegExp(`^(?:${src})$`.normalize('NFC'), 'iu');
 
 const AT = 'par|pe|mein|me|पर|पे|में';
 const DO = 'karo|kar do|kardo|kariye|kijiye|karna|करो|कर दो|करिए|कीजिए|करें|करना';
@@ -15,9 +15,9 @@ const FIND = `(?:search|find|सर्च) (?:${DO})|dh?oo?ndh?o|dh?undh?o|dhoon
 const SEND = `bhejo|bhej do|bhejiye|likho|likh do|भेजो|भेज दो|भेजिए|लिखो|लिख दो|${DO}`;
 const SAY = `${SEND}|bolo|bol do|kaho|keh do|बोलो|बोल दो|कहो|कह दो`;
 const MESSAGE = 'message|msg|मैसेज|मेसेज|संदेश';
-const POLITE = 'please|plz|प्लीज़?|कृपया';
+export const POLITE = 'please|plz|प्लीज़?|कृपया';
 // Ignored in "open" commands and before a command, never inside a message or search text.
-const FILLER = `${POLITE}|zara|jara|ज़?रा|mujhe|मुझे|mer[aei]|my|मेर[ाेी]`;
+export const FILLER = `${POLITE}|zara|jara|ज़?रा|mujhe|मुझे|mer[aei]|my|मेर[ाेी]`;
 
 const LEAD = new RegExp(`^(?:${POLITE}|and|aur|और|search for|search|look up|find|show me|show|play|watch|open|for|${OPEN}|${DO})\\s+`.normalize('NFC'), 'iu');
 const TRAIL = new RegExp(`\\s+(?:${POLITE}|${OPEN}|${SHOW}|${PLAY}|${FIND}|${DO})$`.normalize('NFC'), 'iu');
@@ -87,7 +87,7 @@ function strip(text) {
 
 /* ---------- calculator ---------- */
 
-const NUMBER_WORDS = [
+export const NUMBER_WORDS = [
   'zero|shunya|शून्य', 'one|ek|एक', 'two|do|दो', 'three|teen|तीन', 'four|chaa?r|चार', 'five|paa?nch|पांच|पाँच',
   'six|chh?ah?|छह|छः|छे', 'seven|saat|सात', 'eight|aath|आठ', 'nine|nau|नौ', 'ten|das|दस',
 ]; // shortcut: only 0-10 as words, extend if speech engines return bigger numbers as words.
@@ -306,12 +306,14 @@ function findService(text) {
   return best?.name;
 }
 
+// The same letters and digits for every keyboard and speech engine.
+export const normalise = (input) => input.toWellFormed().normalize('NFC')
+  .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966)
+  .replace(/्[\u200c\u200d]/g, '्')
+  .replace(/\s+/g, ' ').trim();
+
 export function parse(input) {
-  let text = input.toWellFormed().normalize('NFC')
-    .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966)
-    .replace(/्[\u200c\u200d]/g, '्')
-    .replace(/\s+/g, ' ').trim()
-    .replace(new RegExp(`^(?:${POLITE})\\s+`, 'iu'), '');
+  let text = normalise(input).replace(new RegExp(`^(?:${POLITE})\\s+`.normalize('NFC'), 'iu'), '');
   if (!text) return unknown();
 
   const early = parseCalc(text) ?? parseWebsite(text) ?? parseEmail(text);

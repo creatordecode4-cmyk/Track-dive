@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Bolkar ya likhkar video edit karo, phone par hi.">
+  <meta name="theme-color" content="#1a4fd6">
+  <title>Video edit</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/192.png">
+  <link rel="apple-touch-icon" href="icons/192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p><a href="./">← Wapas</a></p>
+    <h1>Video edit</h1>
+    <p>Video isi phone par edit hota hai, kahin upload nahi hota. Original file waisi hi rehti hai.</p>
+    <noscript><p>Is app ke liye JavaScript on karna zaroori hai.</p></noscript>
+
+    <div id="controls">
+      <label for="file">1. Video chuno</label>
+      <input id="file" type="file" accept="video/*">
+    </div>
+    <p id="message" role="alert"></p>
+
+    <section id="editor" aria-label="Edit karo" hidden>
+      <video id="preview" controls playsinline></video>
+      <p id="info"></p>
+      <div id="save" hidden>
+        <a id="download" class="button">Naya video download karo</a>
+        <button type="button" id="share" hidden>Share karo</button>
+      </div>
+
+      <div id="commands">
+        <h2>2. Bolo kya karna hai</h2>
+    <section id="voice" aria-label="Bolkar command do" hidden>
+      <fieldset>
+        <legend>Kis bhasha me bologe?</legend>
+        <label><input type="radio" name="lang" value="hi-IN" checked> Hindi / Hinglish</label>
+        <label><input type="radio" name="lang" value="en-IN"> English</label>
+      </fieldset>
+      <button type="button" id="mic" aria-describedby="privacy">🎤 Bolo</button>
+      <p id="privacy" class="note">Dhyan do: mic use karne par browser tumhari awaaz apni company (jaise Google ya Apple) ke server par bhej sakta hai. Nahi chahiye to neeche likho.</p>
+    </section>
+    <p id="no-voice" hidden>Is browser me bolne wala feature nahi hai. Neeche likhkar use karo. Android par Chrome me mic chal sakta hai.</p>
+    <p id="status" role="status"></p>
+
+    <form id="form">
+      <label for="command">Ya yahan likho</label>
+      <input id="command" type="text" maxlength="500" autocomplete="off" enterkeyhint="go" placeholder="pehle 10 second kaato">
+      <button type="submit">Dekho kya hoga</button>
+    </form>
+
+        <section id="result" aria-live="polite" hidden>
+          <h2>Maine yeh suna</h2>
+          <p id="heard"></p>
+          <h2 id="will"></h2>
+          <p id="say"></p>
+          <button type="button" id="apply" class="button">Haan, karo</button>
+        </section>
+      </div>
+
+      <section id="working" aria-label="Kaam chal raha hai" hidden>
+        <h2 id="working-title">Video ban raha hai</h2>
+        <p>Screen on rakho aur yeh page band mat karo.</p>
+        <progress id="progress" max="1" value="0" aria-labelledby="working-title"></progress>
+        <p id="percent"></p>
+        <button type="button" id="cancel">Roko</button>
+      </section>
+    </section>
+
+    <section aria-labelledby="examples-title">
+      <h2 id="examples-title">Aise bolo ya likho</h2>
+      <ul id="examples" class="commands"></ul>
+    </section>
+  </main>
+  <script type="module" src="video.js"></script>
+</body>
+</html>

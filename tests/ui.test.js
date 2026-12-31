@@ -2,27 +2,15 @@
 // The microphone here is a fake: real speech recognition is NOT covered.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { APP_NAME } from '../config.js';
+import { serve } from './serve.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
 let server, browser, base;
 
 before(async () => {
-  server = createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://x').pathname.replace(/^\/Track-dive\//, '') || 'index.html';
-    try {
-      const body = await readFile(new URL(`../${path}`, import.meta.url));
-      res.writeHead(200, { 'content-type': TYPES[path.split('.').pop()] }).end(body);
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  base = `http://127.0.0.1:${server.address().port}/Track-dive/`; // same sub-path as GitHub Pages
+  ({ server, base } = await serve());
   browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); server?.close(); });
@@ -241,6 +229,16 @@ test('fits small phones, has large touch targets, and states its limits', async 
   const text = await page.innerText('main');
   assert.match(text, /button nahi daba sakti/);
   assert.match(text, /server par bhej sakta hai/);
+  await context.close();
+});
+
+test('the video library is not loaded on the home screen', async () => {
+  const { page, context } = await open();
+  const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name));
+  assert.ok(loaded.length > 3);
+  assert.deepEqual(loaded.filter((name) => /vendor|video/.test(name)), []);
+  await page.tap('a[href="video.html"]');
+  await page.waitForURL('**/video.html');
   await context.close();
 });
 
