@@ -1,6 +1,6 @@
 # Bugs
 
-Every fixed bug has a regression test in `tests/`.
+Every fixed bug has a regression test in `tests/` or `android/e2e.test.js`.
 
 ## Fixed
 
@@ -26,6 +26,7 @@ Every fixed bug has a regression test in `tests/`.
 | 18 | Phones that cannot encode sound (iOS before 26) got a video with raw PCM sound after a speed change | The library falls back to PCM, which many players cannot play in an MP4 | PCM is not allowed, the app asks to remove the sound first |
 | 19 | "shuru se 10 second kaato", "aakhri ke 5 second hatao", "awaj hatao", "पंद्रह सेकंड" were not understood | Missing phrasings | Added to the video rules |
 | 20 | "whatsapp business kya hai" drafted a WhatsApp message, and "startup kya hota hai" became a search | Every sentence with a service or question word was treated as a command | Questions go to the assistant. Google is only the fallback when the AI is not available |
+| 21 | Android 16: closing the bubble's panel could disconnect the speech service before it handled "cancel" | Cancel and disconnect were sent together, and either could arrive first | The app disconnects one second after the cancel. `android/e2e.test.js` also checks Android's own record of mic use |
 
 ## Known limits (not fixed)
 
@@ -55,4 +56,4 @@ Every fixed bug has a regression test in `tests/`.
 - Safari and Firefox.
 - Screen readers.
 - The Android bubble on a real phone: the real speech service, noise, battery savers of phone brands, the install warnings. The emulator test replaces only the speech service and runs offline.
-- `/api/chat` called from the real Android app. The browser test sends the same request through the real server function.
+- `/api/chat` called from the real Android app has no repeatable test: the emulator is offline on purpose. It answered once in an early emulator run that was online by mistake.
