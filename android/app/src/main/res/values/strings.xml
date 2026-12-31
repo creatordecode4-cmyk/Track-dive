@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TrackDive</string>
+    <string name="intro">Ek chhota bubble doosri apps ke upar rahega. Tap karo, bolo, kaam ho jayega. Pehle teen permission do, phir neeche switch on karo.</string>
+    <string name="overlay_title">1. Doosri apps ke upar dikhna</string>
+    <string name="overlay_why">Bubble isi se dikhta hai. Yeh aapki screen nahi padh sakta.\n\n"Restricted setting" likha aaye to: yahan sabse neeche "App settings kholo" dabao, upar ⋮ dabao, "Allow restricted settings" chuno, phir dobara yahan aao.</string>
+    <string name="mic_title">2. Mic</string>
+    <string name="mic_why">Aapki baat sunne ke liye. Mic sirf tab chalta hai jab panel khula ho aur "Sun raha hoon" likha ho.</string>
+    <string name="notifications_title">3. Notification</string>
+    <string name="notifications_why">Jab bubble chalu ho to ek notification dikhega. Usme "Band karo" button hota hai.</string>
+    <string name="allow">Allow karo</string>
+    <string name="granted">✓ Mil gayi</string>
+    <string name="bubble_switch">Bubble chalu karo</string>
+    <string name="bubble_blocked">Bubble chalu karo (pehle teeno permission do)</string>
+    <string name="help_title">Bubble gayab ho jaye ya app na khule?</string>
+    <string name="help">Phone battery bachane ke liye bubble band kar sakta hai. "App settings kholo" dabao aur:\n• Battery me "No restrictions" ya "Allow background activity" chuno.\n• Autostart ya Auto launch on karo.\n• Xiaomi, Redmi, POCO: "Other permissions" me "Display pop-up windows while running in the background" on karo. Iske bina bubble doosri app nahi khol sakta.\n• Bank ya UPI app bubble ki wajah se ruke to bubble band kar do.\nPhone restart ke baad bubble yahin se dobara chalu karna hoga.</string>
+    <string name="app_settings">App settings kholo</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy">Awaaz ko text banane ka kaam phone ki speech service karti hai (jaise Google), aur wo awaaz apne server par bhej sakti hai. Seedhe commands phone par hi samjhe jaate hain. Baaki sawaal hamare server se Google ki free AI ko jaate hain, jo messages se apne products sudhaar sakti hai. Password, OTP, bank ya ID details mat bolo.</string>
+    <string name="channel">Bubble chalu hai</string>
+    <string name="running_title">TrackDive bubble chalu hai</string>
+    <string name="running_text">Mic band hai. Bubble tap karne par hi sunega.</string>
+    <string name="stop">Band karo</string>
+    <string name="bubble_label">TrackDive, bolne ke liye tap karo</string>
+    <string name="close">✕ Band karo</string>
+</resources>

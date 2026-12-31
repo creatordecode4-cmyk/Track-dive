@@ -2,9 +2,10 @@
 
 These project rules win over the Ponytail rules below whenever they conflict.
 
-- Never remove or skip: tests, error handling, security, accessibility, the self-test loop, or the confirm-by-tap rule (the user always taps before anything opens; never send a message or place a call automatically).
+- Never remove or skip: tests, error handling, security, accessibility, the self-test loop, or the confirm-by-tap rule (the user always taps before anything opens; never send a message or place a call automatically). One exception, only in the Android bubble: a clearly understood open or search command may open directly. Drafts, calls and AI suggestions still wait for a tap.
 - Never delete or loosen a test to get a pass. After three failed fixes for one bug, stop and tell the user.
 - The only backend is `api/chat.js`, and the only AI service is the Gemini API called from there. The key lives only in the Vercel environment variable `GEMINI_API_KEY`, never in code, the repo, logs or the browser. No analytics.
+- The Android app in `android/` runs the website's own `parser.js`, `ask.js`, `config.js` and `chat.css`. Never copy their rules into Kotlin.
 - Never open a link written by the AI: the app builds every link itself. Show AI replies as plain text.
 - Explain to the user in simple Hinglish (Roman script). Write code and comments in English.
 - Ask the user before making anything public.

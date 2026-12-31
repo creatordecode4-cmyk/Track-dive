@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>TrackDive</title>
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main id="chat">
+    <ol id="messages" role="log" aria-label="Baatcheet"></ol>
+    <p id="thinking" role="status"></p>
+  </main>
+  <footer>
+    <!-- panel.js clears this text. It stays when the phone's web component is too old to run the code. -->
+    <p id="status" role="status">Load ho raha hai… Yeh na hate to Play Store se "Android System WebView" update karo.</p>
+    <div id="options">
+      <button type="button" id="mic" aria-pressed="false">Bolo</button>
+      <fieldset>
+        <legend class="hidden-label">Bolne ki bhasha</legend>
+        <label><input type="radio" name="lang" value="hi-IN" checked> Hindi</label>
+        <label><input type="radio" name="lang" value="en-IN"> English</label>
+      </fieldset>
+    </div>
+    <p class="small">Free AI service aapke messages se apne products sudhaar sakti hai. Password, bank ya ID details mat bolo.</p>
+  </footer>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

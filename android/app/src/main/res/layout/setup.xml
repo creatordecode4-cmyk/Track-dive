@@ -1,0 +1,43 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView style="@style/Title" android:text="@string/app_name" android:textColor="@color/accent" android:textSize="24sp" />
+        <TextView style="@style/Body" android:text="@string/intro" />
+
+        <TextView style="@style/Title" android:text="@string/overlay_title" />
+        <TextView style="@style/Body" android:text="@string/overlay_why" />
+        <Button android:id="@+id/allow_overlay" style="@style/Action" android:text="@string/allow" />
+
+        <TextView style="@style/Title" android:text="@string/mic_title" />
+        <TextView style="@style/Body" android:text="@string/mic_why" />
+        <Button android:id="@+id/allow_mic" style="@style/Action" android:text="@string/allow" />
+
+        <TextView style="@style/Title" android:text="@string/notifications_title" />
+        <TextView style="@style/Body" android:text="@string/notifications_why" />
+        <Button android:id="@+id/allow_notifications" style="@style/Action" android:text="@string/allow" />
+
+        <Switch
+            android:id="@+id/bubble"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:minHeight="56dp"
+            android:text="@string/bubble_switch"
+            android:textSize="18sp" />
+
+        <TextView style="@style/Title" android:text="@string/help_title" />
+        <TextView style="@style/Body" android:text="@string/help" />
+        <Button android:id="@+id/app_settings" style="@style/Action" android:text="@string/app_settings" />
+        <TextView style="@style/Title" android:text="@string/privacy_title" />
+        <TextView style="@style/Body" android:text="@string/privacy" />
+    </LinearLayout>
+</ScrollView>

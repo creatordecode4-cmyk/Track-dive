@@ -1,0 +1,7 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="@dimen/bubble"
+    android:layout_height="@dimen/bubble"
+    android:background="@drawable/bubble"
+    android:contentDescription="@string/bubble_label"
+    android:padding="14dp"
+    android:src="@drawable/mic" />
