@@ -38,6 +38,47 @@ Abhi home screen par iska button nahi hai, page `/video.html` par hai. Video chu
 - Chrome 94+ ya iOS 16.4+ chahiye. Firefox (Android) me nahi chalta.
 - Speed badalne par awaaz patli ya bhaari ho jaati hai. Purane iPhone (iOS 26 se pehle) par pehle `awaaz hatao` karna padega.
 
+## Android bubble app
+
+Ek chhota bubble doosri apps ke upar rehta hai. Tap karo, "Hey, aaj kya karna hai?" sunai dega, phir bolo.
+
+- `gmail kholo`, `youtube par bhajan chalao`, `Jaipur ka rasta` jaise open aur search commands seedhe khulte hain.
+- WhatsApp aur email draft, call aur AI ke suggestion "Kholo" dabane par hi khulte hain. Send aur call hamesha tum khud karte ho.
+- Mic sirf tab chalta hai jab panel me "Sun raha hoon" likha ho.
+- App screen nahi padhti aur doosri app me type nahi karti.
+
+### Pehli baar: signing key (sirf owner, sirf ek baar)
+
+Signing key se Android pehchaanta hai ki naya version usi owner ka hai. Isse update purani app ke upar install hota hai.
+
+1. Phone par https://trackdive.vercel.app/signing-key.html kholo aur "Key banao aur copy karo" dabao.
+2. https://github.com/creatordecode4-cmyk/track-dive/settings/secrets/actions/new kholo (login maangega).
+3. Name: `ANDROID_SIGNING_KEY`. Secret box me paste karo. "Add secret" dabao.
+4. https://github.com/creatordecode4-cmyk/track-dive/actions/workflows/android.yml kholo, "Run workflow" dabao, phir hara "Run workflow" button.
+5. Hara tick aane par APK release me aa jaati hai.
+
+Key kisi ko mat bhejo aur dobara mat banao. Nayi key se bani app purani ko update nahi kar sakti, tab purani hatani padegi.
+
+### Install
+
+1. https://github.com/creatordecode4-cmyk/track-dive/releases/latest/download/TrackDive.apk se APK download karo aur kholo.
+2. Chrome "unknown apps" ki permission maangega. Matlab: app Play Store se nahi aa rahi. Settings me Chrome ke liye allow karo, baad me band kar sakte ho.
+3. Play Protect bol sakta hai ki app ya developer ko nahi pehchaanta. Naye developer ki app ke liye yeh normal hai. Scan karne do. "Harmful" bole to install mat karo.
+4. TrackDive kholo aur teeno permission do. Android 15 ya upar overlay par "Restricted setting" aa sakta hai: App info me ⋮ dabao, "Allow restricted settings" chuno, phir dobara permission do.
+5. "Bubble chalu karo" on karo.
+
+### Bubble gayab ho jaye to
+
+Naam har phone par thode alag ho sakte hain.
+
+| Phone | Settings |
+|---|---|
+| Xiaomi, Redmi, POCO | App info: Autostart on, Battery "No restrictions", Other permissions me "Display pop-up windows while running in the background" on. Iske bina bubble app nahi khol sakta |
+| Oppo, Realme | App management, TrackDive, Battery usage: "Allow background activity" aur "Allow auto launch" on |
+| Vivo, iQOO | Battery, Background power consumption: high allow karo. Applications, Autostart: on |
+
+Phone restart ke baad bubble app kholkar dobara chalu karna padta hai: Android mic wali service ko apne aap start nahi hone deta.
+
 ## Kya nahi kar sakti
 
 - Web app doosri apps ke andar button nahi daba sakti aur phone control nahi kar sakti.
@@ -84,5 +125,5 @@ npm run test:ui   # phone-size browser tests, needs Playwright and ffmpeg
 ```
 
 - The product name is in `config.js`. `manifest.webmanifest` must match it, and a test checks this.
-- `parser.js` and `video-commands.js` hold all command rules. `api/chat.js` is the Vercel Function that calls Gemini (model name at the top). Add a test in `tests/` before changing them.
+- `parser.js` and `video-commands.js` hold all command rules. `android/` is the bubble app: Kotlin for the bubble, mic, voice and links, and a small page (`assets/panel.*`) that runs this same `parser.js` and `ask.js`. GitHub Actions builds it, uses it on an emulator (`android/e2e.test.js`) and publishes the signed APK. `api/chat.js` is the Vercel Function that calls Gemini (model name at the top). Add a test in `tests/` before changing them.
 - Bugs and untested areas: `BUGS.md`. Coding rules: `CLAUDE.md`.

@@ -33,6 +33,7 @@ Every fixed bug has a regression test in `tests/`.
 - The rate limit in `api/chat.js` is counted in memory, so it is weak. See the README for a real one.
 - The AI can be wrong, and does not know live facts.
 - Commands are not part of what the AI sees, so "wahan kya khaye" after "Jaipur ka rasta" is unclear to it.
+- Android bubble: no typing, and no chat history after the panel closes. It must be started again after the phone restarts. Some bank apps refuse to work while any bubble is on the screen.
 - Number words work only from zero to ten ("sau plus do" does not work, "100 plus 2" does).
 - "500 + 18%" is not calculated, because its meaning is unclear. "500 ka 18%" works.
 - "whatsapp Rahul" (no message) drafts the text "Rahul". The screen shows this before you tap.
@@ -53,3 +54,5 @@ Every fixed bug has a regression test in `tests/`.
 - Video editing on a real phone: speed, heat, memory, sharing, HEVC, HDR and 4K videos. The tests used H.264, VP9, AAC and Opus in desktop Chromium.
 - Safari and Firefox.
 - Screen readers.
+- The Android bubble on a real phone: the real speech service, noise, battery savers of phone brands, the install warnings. The emulator test replaces only the speech service and runs offline.
+- `/api/chat` called from the real Android app. The browser test sends the same request through the real server function.
