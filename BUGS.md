@@ -19,9 +19,14 @@ Every fixed parser bug has a regression test in `tests/parser.test.js`.
 | 11 | "10 by 2" and "5 aur 6 kitna hota hai" were not calculated | Missing operator words | Added |
 | 12 | "rasta dikhao" gave no useful help | No place was given | The app asks where to go |
 | 13 | Half an emoji crashed the parser | `encodeURIComponent` rejects broken text | Broken characters are replaced first |
+| 14 | "whatsapp kholo" and "व्हाट्सएप खोलो" asked for a message | Opening WhatsApp was treated as an empty draft | WhatsApp is now in the list of things that open |
+| 15 | "mera gmail kholo", "मेरे जीमेल खोलो" were not understood, "mera youtube kholo" searched for "mera" | Filler words stayed in the name | Filler words are ignored in open commands |
+| 16 | "youtube par mujhe tumse pyar hai" lost "mujhe" | Filler words were also removed from search text | They are now removed only before the command |
+| 17 | "gmail.com kholo" opened google.com | The name was replaced by part of the wrong address | The name itself is used |
 
 ## Known limits (not fixed)
 
+- "whatsapp kholo" uses the app link `whatsapp://send`. If WhatsApp is not installed, nothing happens.
 - Number words work only from zero to ten ("sau plus do" does not work, "100 plus 2" does).
 - "500 + 18%" is not calculated, because its meaning is unclear. "500 ka 18%" works.
 - "whatsapp Rahul" (no message) drafts the text "Rahul". The screen shows this before you tap.

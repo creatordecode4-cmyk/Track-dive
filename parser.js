@@ -8,7 +8,7 @@ const line = (src) => new RegExp(`^(?:${src})$`.normalize('NFC'), 'iu');
 
 const AT = 'par|pe|mein|me|पर|पे|में';
 const DO = 'karo|kar do|kardo|kariye|kijiye|karna|करो|कर दो|करिए|कीजिए|करें|करना';
-const OPEN = `(?:open|ओपन) (?:${DO})|khol do|kholo|kholiye|khol|खोल दो|खोलो|खोलिए|खोल`;
+const OPEN = `(?:open|ओपन) (?:${DO})|khol do|kholo|kholiye|khol|खोल दो|खोलो|खोलिए|खोल|kholna hai|खोलना है`;
 const SHOW = 'dikhao|dikha do|dikhaiye|batao|bata do|दिखाओ|दिखा दो|दिखाइए|बताओ|बता दो';
 const PLAY = `(?:play|प्ले) (?:${DO})|chalao|chala do|bajao|baja do|sunao|suna do|lagao|laga do|चलाओ|चला दो|बजाओ|बजा दो|सुनाओ|सुना दो|लगाओ|लगा दो`;
 const FIND = `(?:search|find|सर्च) (?:${DO})|dh?oo?ndh?o|dh?undh?o|dhoondh? do|khojo|khoj do|ढ[ूु][ंँ]ढ़?ो|ढ[ूु][ंँ]ढ़? दो|खोजो|खोज दो`;
@@ -16,8 +16,10 @@ const SEND = `bhejo|bhej do|bhejiye|likho|likh do|भेजो|भेज दो|
 const SAY = `${SEND}|bolo|bol do|kaho|keh do|बोलो|बोल दो|कहो|कह दो`;
 const MESSAGE = 'message|msg|मैसेज|मेसेज|संदेश';
 const POLITE = 'please|plz|प्लीज़?|कृपया';
+// Ignored in "open" commands and before a command, never inside a message or search text.
+const FILLER = `${POLITE}|zara|jara|ज़?रा|mujhe|मुझे|mer[aei]|my|मेर[ाेी]`;
 
-const LEAD = new RegExp(`^(?:${POLITE}|zara|ज़रा|mujhe|मुझे|and|aur|और|search for|search|look up|find|show me|show|play|watch|open|for|${OPEN}|${DO})\\s+`.normalize('NFC'), 'iu');
+const LEAD = new RegExp(`^(?:${POLITE}|and|aur|और|search for|search|look up|find|show me|show|play|watch|open|for|${OPEN}|${DO})\\s+`.normalize('NFC'), 'iu');
 const TRAIL = new RegExp(`\\s+(?:${POLITE}|${OPEN}|${SHOW}|${PLAY}|${FIND}|${DO})$`.normalize('NFC'), 'iu');
 
 const SERVICES = {
@@ -26,9 +28,13 @@ const SERVICES = {
   maps: `(?:google|गूगल) (?:maps?|मैप्?स?)|(?:on|in) (?:the )?maps?|(?:maps?|मैप्?स?|नक्शे)(?= (?:${AT}|${OPEN}) )|(?:maps?|मैप्?स?)(?= (?:${OPEN})$)|(?<=^open )maps?$`,
   google: 'google|गूगल',
 };
-const HOME = { youtube: 'https://www.youtube.com/', google: 'https://www.google.com/', maps: 'https://www.google.com/maps/' };
 
+// [names, address]. The first name is the plain Latin one, used for "फ्लिपकार्ट.com".
 const SITES = [
+  [`whatsapp|${SERVICES.whatsapp}`, 'whatsapp://send'], // the app itself; WhatsApp has no plain https link for this
+  [`youtube|${SERVICES.youtube}`, 'www.youtube.com'],
+  ['maps|(?:google |गूगल )?(?:maps?|मैप्?स?)', 'www.google.com/maps'],
+  [SERVICES.google, 'www.google.com'],
   ['gmail|जीमेल', 'mail.google.com'],
   ['facebook|फ़?ेसबुक', 'www.facebook.com'],
   ['instagram|insta|इंस्टाग्राम', 'www.instagram.com'],
@@ -146,12 +152,13 @@ function parseCalc(text) {
 /* ---------- websites ---------- */
 
 function parseWebsite(text) {
-  const t = strip(text)
+  const t = strip(text.replace(word(FILLER, 'giu'), ' '))
     .replace(word('ki website|ki site|website|की वेबसाइट|वेबसाइट|app', 'giu'), ' ').trim()
     .replace(/\s+(?:dot|डॉट)\s+/giu, '.').replace(/\.कॉम$/u, '.com').replace(/\.इन$/u, '.in');
   const known = SITES.find(([names]) => line(names).test(t));
+  if (known?.[1].includes('://')) return { ...website(known[1]), say: 'WhatsApp app khulegi. Phone me WhatsApp install hona chahiye.' };
   if (known) return website(`https://${known[1]}/`);
-  const latin = SITES.reduce((s, [names, host]) => s.replace(line(`(?:${names})(\\.\\S+)`), `${host.split('.').at(-2)}$1`), t);
+  const latin = SITES.reduce((s, [names]) => s.replace(line(`(?:${names})(\\.\\S+)`), `${names.split('|')[0]}$1`), t);
   // Letters, digits, dots and hyphens only: no "user@host", ports or other schemes.
   const match = latin.match(/^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(\/\S*)?$/i);
   return match && URL.canParse(`https://${match[1]}`) ? website(new URL(`https://${match[1]}${match[2] ?? ''}`).href) : null;
@@ -216,7 +223,7 @@ function parseWhatsApp(text) {
   let message = split?.groups.tail.trim();
   const edge = (s) => s.replace(/^(?:to|ko|par|pe|को|पर)(?:\s+|$)/iu, '').replace(/(?:^|\s+)(?:to|ko|par|pe|को|पर)$/iu, '').trim();
   if (split) {
-    name = number ? undefined : edge(head) || undefined;
+    name = number ? undefined : edge(head.replace(new RegExp(`^(?:${FILLER}) (?!(?:ko|को)$)`.normalize('NFC'), 'iu'), '')) || undefined;
     message = message.replace(word(`(?:on|par|pe|पर) (?:${SERVICES.whatsapp})\\s*$`), '').trim();
   } else {
     const hindi = !number && head.match(/^(\S+(?: \S+)?) (?:ko|को)(?: (.*))?$/iu);
@@ -240,7 +247,7 @@ function parseWhatsApp(text) {
 
 function parsePlace(text) {
   const WAY = '(?:directions?|route|way|raa?sta|रास्ता|रूट)';
-  const t = text.replace(/^(?:main|mai|hum|मैं|हम) /iu, '').replace(/^(?:yahan|यहां|यहाँ) (?:se|से) /iu, '');
+  const t = text.replace(/^(?:main|mai|hum|mujhe|मैं|हम|मुझे) /iu, '').replace(/^(?:yahan|यहां|यहाँ) (?:se|से) /iu, '');
   if (line(WAY).test(t)) return incomplete('Kahan jaana hai? Jaise "Jaipur ka rasta dikhao".');
   const route = t.match(line(`(?:get |give )?(?:me )?(?:the )?${WAY} from (?<from>.+?) to (?<to>.+)`))
     ?? t.match(line(`(?:get |give )?(?:me )?(?:the )?(?:${WAY} to|navigate to|take me to|how (?:to|do i|can i) (?:reach|get to|go to)) (?<to>.+)`))
@@ -276,7 +283,7 @@ function findService(text) {
 }
 
 export function parse(input) {
-  const text = input.toWellFormed().normalize('NFC')
+  let text = input.toWellFormed().normalize('NFC')
     .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966)
     .replace(/्[\u200c\u200d]/g, '्')
     .replace(/\s+/g, ' ').trim()
@@ -287,6 +294,7 @@ export function parse(input) {
   if (early) return early;
 
   const service = findService(text);
+  if (service) text = text.replace(new RegExp(`^(?:(?:${FILLER}) )+(?=${SERVICES[service]})`.normalize('NFC'), 'iu'), '');
   const sendsMessage = word(`(?:send|ko|को) (?:a |ek |एक )?(?:${MESSAGE})|^(?:${MESSAGE})(?= .+ (?:saying|that says) )|(?:${MESSAGE}) (?:bhejo|bhej do|भेजो|भेज दो)`).test(text);
   if (service === 'whatsapp' || (!service && sendsMessage)) return parseWhatsApp(text);
 
@@ -295,7 +303,7 @@ export function parse(input) {
     const query = strip(service === 'maps' || !line('.+ (?:on|in) (?:you ?tube|google)').test(text)
       ? text.replace(word(`(?:on |in )?(?:${src})(?: (?:${AT}))?`), ' ').replace(/\s+/g, ' ')
       : text.replace(/ (?:on|in) (?:you ?tube|google)$/i, ''));
-    if (!query) return website(HOME[service]);
+    if (!query) return parseWebsite(service);
     if (service === 'maps') return parsePlace(query) ?? maps(query);
     return service === 'youtube' ? youtube(query) : google(query);
   }

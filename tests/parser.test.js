@@ -95,7 +95,7 @@ const commands = {
     ['whatsapp karo ki youtube par naya video dekho', wa('youtube par naya video dekho')],
     ['whatsapp karo ki mera number 9876543210 hai', wa('mera number 9876543210 hai')],
     ['Rahul ko message bhejo ki kal milte hain', wa('kal milte hain', undefined, 'Rahul')],
-    ['whatsapp kholo', missing],
+    ['whatsapp kholo', site('whatsapp://send')], // V2: opens the app; was "incomplete" in V1
     ['Rahul ko whatsapp karo', missing],
     ['whatsapp 12345 saying hello', missing],
   ],
@@ -145,6 +145,7 @@ const commands = {
     ['flipkart kholo', site('https://www.flipkart.com/')],
     ['irctc ki website kholo', site('https://www.irctc.co.in/')],
     ['open whatsapp.com', site('https://whatsapp.com/')],
+    ['gmail.com kholo', site('https://gmail.com/')],
     ['फेसबुक खोलो', site('https://www.facebook.com/')],
     ['फ्लिपकार्ट डॉट कॉम खोलो', site('https://flipkart.com/')],
     ['open some unknown thing', unknown],
@@ -169,6 +170,34 @@ const commands = {
     ['rasta dikhao', missing],
     ['10 by 2', calc(5)],
     ['5 aur 6 kitna hota hai', calc(11)],
+  ],
+  'Filler words in open commands': [
+    ['व्हाट्सएप खोलो', site('whatsapp://send')],
+    ['open whatsapp', site('whatsapp://send')],
+    ['mera whatsapp kholo please', site('whatsapp://send')],
+    ['मेरे जीमेल खोलो', site('https://mail.google.com/')],
+    ['mera gmail kholo', site('https://mail.google.com/')],
+    ['मुझे ज़रा मेरा जीमेल खोल दो', site('https://mail.google.com/')],
+    ['zara gmail kholo please', site('https://mail.google.com/')],
+    ['mujhe facebook kholna hai', site('https://www.facebook.com/')],
+    ['open my gmail please', site('https://mail.google.com/')],
+    ['mera youtube kholo', site('https://www.youtube.com/')],
+    ['मेरा यूट्यूब खोलो', site('https://www.youtube.com/')],
+    ['mera google kholo', site('https://www.google.com/')],
+    ['mujhe google maps kholo', site('https://www.google.com/maps/')],
+    ['zara wikipedia.org kholo', site('https://wikipedia.org/')],
+    ['mera darwaza kholo', unknown],
+  ],
+  'Filler words inside a message or search stay': [
+    ['Rahul ko whatsapp karo ki mera phone kharab hai please zara jaldi aao', wa('mera phone kharab hai please zara jaldi aao', undefined, 'Rahul')],
+    ['राहुल को व्हाट्सएप करो कि मुझे मेरे पैसे दो', wa('मुझे मेरे पैसे दो', undefined, 'राहुल')],
+    ['zara Rahul ko whatsapp karo ki mujhe call karna', wa('mujhe call karna', undefined, 'Rahul')],
+    ['Zara ko whatsapp karo ki hello', wa('hello', undefined, 'Zara')],
+    ['youtube par mujhe tumse pyar hai chalao', yt('mujhe tumse pyar hai')],
+    ['यूट्यूब पर मेरे सपनों की रानी चलाओ', yt('मेरे सपनों की रानी')],
+    ['mujhe youtube par lofi dikhao', yt('lofi')],
+    ['zara zara gaana chalao', yt('zara zara gaana')],
+    ['google par mera naam search karo', g('mera naam')],
   ],
   'Not understood': [
     ['', unknown],
@@ -211,10 +240,10 @@ test('builds the documented link formats, encoded', () => {
   assert.equal(url('call 9876543210'), 'tel:+919876543210');
 });
 
-test('only ever produces https: or tel: links', () => {
+test('only ever produces safe link types', () => {
   for (const [command] of Object.values(commands).flat()) {
     const { url } = parse(command);
-    if (url) assert.match(url, /^(https:\/\/|tel:\+?\d+$)/, command);
+    if (url) assert.match(url, /^(https:\/\/|tel:\+?\d+$|whatsapp:\/\/send$)/, command);
   }
 });
 
