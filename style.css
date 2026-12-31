@@ -8,7 +8,7 @@ p { margin: .5rem 0; overflow-wrap: anywhere; }
 fieldset { margin: 0; padding: .25rem .75rem; border: 1px solid #767680; border-radius: .5rem; }
 fieldset label { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; margin-right: 1rem; }
 button, .button, input[type="text"] { width: 100%; min-height: 3rem; padding: .5rem 1rem; font: inherit; border: 1px solid #767680; border-radius: .5rem; }
-button, .button { cursor: pointer; color: #1a4fd6; background: #fff; border-color: #1a4fd6; }
+button, .button { overflow-wrap: anywhere; cursor: pointer; color: #1a4fd6; background: #fff; border-color: #1a4fd6; }
 form button { margin-top: .5rem; }
 .button { display: flex; align-items: center; justify-content: center; font-weight: 700; text-decoration: none; }
 #mic, .button { color: #fff; background: #1a4fd6; }
@@ -16,7 +16,7 @@ form button { margin-top: .5rem; }
 #mic.listening { background: #b3261e; border-color: #b3261e; }
 :focus-visible { outline: 3px solid #b35c00; outline-offset: 2px; }
 #result { margin-top: 1rem; padding: 0 1rem 1rem; border: 2px solid #1a4fd6; border-radius: .5rem; }
-#examples { padding: 0; list-style: none; }
-#examples li { margin-bottom: .5rem; }
-#examples button { text-align: left; }
+ul.commands { margin: .75rem 0 0; padding: 0; list-style: none; }
+ul.commands li { margin-bottom: .5rem; }
+ul.commands button { text-align: left; }
 .note { font-size: .9rem; }

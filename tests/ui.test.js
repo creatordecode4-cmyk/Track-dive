@@ -109,6 +109,9 @@ test('phone and WhatsApp commands only prepare a link', async () => {
   assert.equal(await page.getAttribute('#open', 'href'), 'tel:+919876543210');
   await type(page, '9876543210 ko whatsapp karo ki kal milte hain');
   assert.equal(await page.getAttribute('#open', 'href'), 'https://wa.me/919876543210?text=kal%20milte%20hain');
+  await type(page, 'Rahul ko email likho ki kal meeting hai');
+  assert.equal(await page.getAttribute('#open', 'href'), 'mailto:?body=kal%20meeting%20hai');
+  assert.equal(await page.getAttribute('#open', 'target'), '_self');
   assert.deepEqual(seen.outside, []);
   await context.close();
 });
@@ -122,6 +125,51 @@ test('every example is understood', async () => {
     assert.equal(await page.textContent('#heard'), await button.textContent());
     assert.doesNotMatch(await page.textContent('#will'), /nahi khulega/);
   }
+  await context.close();
+});
+
+test('an unknown command suggests the 3 closest examples, which can be tapped', async () => {
+  const { page, context } = await open();
+  await type(page, 'petrol pump kidhar');
+  const suggestions = page.locator('#suggestions button');
+  assert.equal(await suggestions.count(), 3);
+  assert.equal(await suggestions.first().textContent(), 'petrol pump near me');
+  await suggestions.first().tap();
+  assert.equal(await page.textContent('#heard'), 'petrol pump near me');
+  assert.equal(await suggestions.count(), 0);
+  await context.close();
+});
+
+test('history keeps the last 10 commands on this phone and can be cleared', async () => {
+  const { page, context, seen } = await open();
+  assert.ok(await page.isHidden('#history-section'));
+  for (let i = 1; i <= 12; i++) await type(page, `${i} + 1`);
+  await type(page, '12 + 1');
+  await type(page, '');
+  await page.reload();
+  const items = page.locator('#history button');
+  assert.deepEqual(await items.allTextContents(), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((i) => `${i} + 1`));
+  await items.last().tap();
+  assert.match(await page.textContent('#say'), /= 4$/);
+  await page.tap('#clear-history');
+  assert.ok(await page.isHidden('#history-section'));
+  await page.reload();
+  assert.ok(await page.isHidden('#history-section'));
+  assert.deepEqual(seen.outside, []);
+  await context.close();
+});
+
+test('broken or blocked storage does not stop the app', async () => {
+  const { page, context, seen } = await open();
+  await page.evaluate(() => localStorage.setItem('history', '{broken'));
+  await page.reload();
+  await type(page, '1 + 1');
+  assert.match(await page.textContent('#say'), /= 2$/);
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+  await page.reload();
+  await type(page, '1 + 1');
+  assert.match(await page.textContent('#say'), /= 2$/);
+  assert.deepEqual(seen.errors, []);
   await context.close();
 });
 

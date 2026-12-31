@@ -13,12 +13,13 @@ Hindi, English ya Hinglish me bolo ya likho. App sahi page ya app ka link banati
 | WhatsApp draft | `Rahul ko WhatsApp karo ki main aa raha hoon` |
 | Phone dialer | `call 139` |
 | Calculator | `500 ka 20 percent kitna hoga` |
-| Website | `open wikipedia.org` |
+| Email draft | `Rahul ko email likho ki kal meeting hai` |
+| Website ya app | `mera gmail kholo`, `open wikipedia.org` |
 
 ## Kya nahi kar sakti
 
 - Web app doosri apps ke andar button nahi daba sakti aur phone control nahi kar sakti.
-- Khud se message nahi bhejti aur call nahi lagati. Aakhri button hamesha tum dabaoge.
+- Khud se message ya email nahi bhejti aur call nahi lagati. Aakhri button hamesha tum dabaoge.
 - Tumhare contacts nahi dekh sakti. WhatsApp me naam tum khud chunoge.
 - Bina internet ke nahi chalti.
 - 10 digit ke mobile number ko India (+91) ka maanti hai.
@@ -27,6 +28,7 @@ Hindi, English ya Hinglish me bolo ya likho. App sahi page ya app ka link banati
 
 - App ka apna koi server, analytics ya AI API nahi hai.
 - **Mic use karne par browser tumhari awaaz apni company (jaise Google ya Apple) ke server par bhej sakta hai.** Nahi chahiye to likhkar use karo.
+- Pichhle 10 command sirf isi phone ke browser me save hote hain. "History saaf karo" se mit jaate hain.
 - Link kholne par tumhari search ya message us website (YouTube, Google, WhatsApp) ke paas jaata hai.
 
 ## Mic kahan chalega

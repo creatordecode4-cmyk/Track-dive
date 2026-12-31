@@ -43,6 +43,12 @@ const SITES = [
   ['irctc|आईआरसीटीसी', 'www.irctc.co.in'],
   ['wikipedia|विकिपीडिया', 'www.wikipedia.org'],
   ['twitter|ट्विटर', 'x.com'],
+  ['telegram|टेलीग्राम|टेलिग्राम', 'web.telegram.org'],
+  ['drive|google drive|(?:गूगल )?ड्राइव', 'drive.google.com'],
+  ['photos|google photos?|(?:गूगल )?फ़?ोटो(?:ज़?|स)?', 'photos.google.com'],
+  ['calendar|google calendar|(?:गूगल )?कै?ले[ंन]्?डर', 'calendar.google.com'],
+  ['translate|google translate|(?:गूगल )?ट्रांसलेट', 'translate.google.com'],
+  ['spotify|स्पॉटिफ़?ाई|स्पॉटीफ़?ाई', 'open.spotify.com'],
 ];
 
 const q = encodeURIComponent;
@@ -152,7 +158,7 @@ function parseCalc(text) {
 /* ---------- websites ---------- */
 
 function parseWebsite(text) {
-  const t = strip(text.replace(word(FILLER, 'giu'), ' '))
+  const t = strip(text.replace(word(`${FILLER}|na|ना`, 'giu'), ' '))
     .replace(word('ki website|ki site|website|की वेबसाइट|वेबसाइट|app', 'giu'), ' ').trim()
     .replace(/\s+(?:dot|डॉट)\s+/giu, '.').replace(/\.कॉम$/u, '.com').replace(/\.इन$/u, '.in');
   const known = SITES.find(([names]) => line(names).test(t));
@@ -243,6 +249,24 @@ function parseWhatsApp(text) {
   };
 }
 
+/* ---------- email ---------- */
+
+function parseEmail(text) {
+  const MAIL = '(?:e-?mail|mail|ई-?मेल|मेल)';
+  const match = text.match(line(`(?:(?<who>\\S+(?: \\S+){0,2}) (?:ko|को) )?${MAIL} (?:${SAY})(?:(?: (?:ki|कि|की))? (?<message>.+))?`))
+    ?? text.match(line(`(?:send )?(?:an? )?${MAIL} (?:to )?(?<who>\\S+(?: \\S+){0,2}?) (?:saying|that says) (?<message>.+)`));
+  if (!match) return null;
+  const { who, message } = match.groups;
+  if (!message) return incomplete('Email me kya likhna hai? Jaise "Rahul ko email likho ki kal meeting hai".');
+  // Only plain address characters, so nothing can add extra mailto fields.
+  const to = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(who ?? '') ? who : undefined;
+  const name = to ? undefined : who;
+  return {
+    type: 'email', message, to, name, url: `mailto:${to ?? ''}?body=${q(message)}`,
+    say: `Email draft khulega ${to ? `${to} ke liye` : name ? `("${name}" ka address tum khud daloge)` : '(address tum khud daloge)'}: "${message}". Send tum khud dabaoge.`,
+  };
+}
+
 /* ---------- maps ---------- */
 
 function parsePlace(text) {
@@ -290,7 +314,7 @@ export function parse(input) {
     .replace(new RegExp(`^(?:${POLITE})\\s+`, 'iu'), '');
   if (!text) return unknown();
 
-  const early = parseCalc(text) ?? parseWebsite(text);
+  const early = parseCalc(text) ?? parseWebsite(text) ?? parseEmail(text);
   if (early) return early;
 
   const service = findService(text);
@@ -319,4 +343,15 @@ export function parse(input) {
   if (word(`^(?:search|look up|find|show|tell me)|(?:${FIND}|${SHOW})(?: (?:${POLITE}))?[।.!]?$`).test(text)) return google(query);
   if (word('^(?:what|who|when|why|how|which)|kya|kaun|kab|kyon|kyun|kais[aei]|kitn[aei]|क्या|कौन|कब|क्यों|कैस[ाेी]|कितन[ाेी]').test(text)) return google(query);
   return unknown();
+}
+
+// The 3 examples that share the most letter pairs with the text.
+export function closest(text, examples) {
+  const pairs = (s) => new Set([...s.toLowerCase().normalize('NFC')].map((c, i, all) => c + (all[i + 1] ?? '')));
+  const wanted = pairs(text);
+  const score = (example) => {
+    const have = pairs(example);
+    return [...have].filter((pair) => wanted.has(pair)).length / (have.size + wanted.size);
+  };
+  return examples.toSorted((a, b) => score(b) - score(a)).slice(0, 3);
 }

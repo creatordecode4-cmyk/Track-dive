@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parse } from '../parser.js';
+import { closest, parse } from '../parser.js';
 import { APP_NAME } from '../config.js';
 
 // [command, expected fields]. Only the listed fields are compared.
@@ -12,6 +12,7 @@ const dir = (to, from) => ({ type: 'directions', to, from });
 const wa = (message, number, name) => ({ type: 'whatsapp', message, number, name });
 const call = (number) => ({ type: 'call', number });
 const calc = (result) => ({ type: 'calc', result });
+const mail = (message, to, name) => ({ type: 'email', message, to, name });
 const site = (url) => ({ type: 'website', url });
 const missing = { type: 'incomplete' };
 const unknown = { type: 'unknown' };
@@ -171,6 +172,41 @@ const commands = {
     ['10 by 2', calc(5)],
     ['5 aur 6 kitna hota hai', calc(11)],
   ],
+  'Open more apps': [
+    ['instagram kholo', site('https://www.instagram.com/')],
+    ['मेरा इंस्टाग्राम खोलो', site('https://www.instagram.com/')],
+    ['open facebook', site('https://www.facebook.com/')],
+    ['mera telegram kholo', site('https://web.telegram.org/')],
+    ['टेलीग्राम खोलो', site('https://web.telegram.org/')],
+    ['open google drive', site('https://drive.google.com/')],
+    ['गूगल ड्राइव खोलो', site('https://drive.google.com/')],
+    ['meri google photos kholo', site('https://photos.google.com/')],
+    ['गूगल फोटोज़ खोलो', site('https://photos.google.com/')],
+    ['calendar kholo', site('https://calendar.google.com/')],
+    ['मेरा कैलेंडर खोलो', site('https://calendar.google.com/')],
+    ['google translate kholo', site('https://translate.google.com/')],
+    ['गूगल ट्रांसलेट खोलो', site('https://translate.google.com/')],
+    ['open spotify app', site('https://open.spotify.com/')],
+    ['स्पॉटिफाई खोलो', site('https://open.spotify.com/')],
+    ['amazon kholo', site('https://www.amazon.in/')],
+    ['अमेज़न खोलो', site('https://www.amazon.in/')],
+    ['फ्लिपकार्ट खोलो', site('https://www.flipkart.com/')],
+    ['telegram ki dukaan kholo', unknown],
+    ['google par photos of tigers dikhao', g('photos of tigers')],
+  ],
+  'Email': [
+    ['Rahul ko email likho ki kal meeting hai', mail('kal meeting hai', undefined, 'Rahul')],
+    ['please Rahul ko mail bhejo ki mera kaam ho gaya', mail('mera kaam ho gaya', undefined, 'Rahul')],
+    ['राहुल को ईमेल लिखो कि कल मीटिंग है', mail('कल मीटिंग है', undefined, 'राहुल')],
+    ['rahul.k@example.com ko email karo ki hello', mail('hello', 'rahul.k@example.com')],
+    ['send an email to Priya saying see you at 5', mail('see you at 5', undefined, 'Priya')],
+    ['email priya@example.com saying hi & bye', mail('hi & bye', 'priya@example.com')],
+    ['email likho ki whatsapp par baat karte hain', mail('whatsapp par baat karte hain')],
+    ['Rahul ko whatsapp karo ki papa ko email likho ki aa jao', wa('papa ko email likho ki aa jao', undefined, 'Rahul')],
+    ['Rahul ko email likho', missing],
+    ['email likho', missing],
+    ['email kya hai', g('email kya hai')],
+  ],
   'Filler words in open commands': [
     ['व्हाट्सएप खोलो', site('whatsapp://send')],
     ['open whatsapp', site('whatsapp://send')],
@@ -186,6 +222,7 @@ const commands = {
     ['mera google kholo', site('https://www.google.com/')],
     ['mujhe google maps kholo', site('https://www.google.com/maps/')],
     ['zara wikipedia.org kholo', site('https://wikipedia.org/')],
+    ['whatsapp khol do na', site('whatsapp://send')],
     ['mera darwaza kholo', unknown],
   ],
   'Filler words inside a message or search stay': [
@@ -240,10 +277,25 @@ test('builds the documented link formats, encoded', () => {
   assert.equal(url('call 9876543210'), 'tel:+919876543210');
 });
 
+test('email drafts are encoded and cannot add extra fields', () => {
+  assert.equal(parse('Rahul ko email likho ki kal & parso?').url, 'mailto:?body=kal%20%26%20parso%3F');
+  assert.equal(parse('a@example.com ko email likho ki hi').url, 'mailto:a@example.com?body=hi');
+  assert.equal(parse('a@example.com?bcc=b@example.com ko email likho ki hi').to, undefined);
+});
+
+test('closest examples', () => {
+  const examples = ['YouTube par gaane chalao', 'call 139', 'open wikipedia.org', 'Delhi se Agra ka rasta', 'व्हाट्सएप खोलो'];
+  assert.equal(closest('delhi agra raste', examples)[0], 'Delhi se Agra ka rasta');
+  assert.equal(closest('wikipedia', examples)[0], 'open wikipedia.org');
+  assert.equal(closest('व्हाट्सएप', examples)[0], 'व्हाट्सएप खोलो');
+  assert.equal(closest('zzzz', examples).length, 3);
+  assert.equal(closest('', examples).length, 3);
+});
+
 test('only ever produces safe link types', () => {
   for (const [command] of Object.values(commands).flat()) {
     const { url } = parse(command);
-    if (url) assert.match(url, /^(https:\/\/|tel:\+?\d+$|whatsapp:\/\/send$)/, command);
+    if (url) assert.match(url, /^(https:\/\/|tel:\+?\d+$|whatsapp:\/\/send$|mailto:[^?]*\?body=)/, command);
   }
 });
 

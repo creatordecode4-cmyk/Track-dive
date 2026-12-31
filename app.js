@@ -1,5 +1,5 @@
 import { APP_NAME } from './config.js';
-import { parse } from './parser.js';
+import { closest, parse } from './parser.js';
 
 const $ = (id) => document.getElementById(id);
 const EXAMPLES = [
@@ -11,7 +11,40 @@ const EXAMPLES = [
   'call 139',
   '500 ka 20 percent kitna hoga',
   'open wikipedia.org',
+  'mera gmail kholo',
+  'Rahul ko email likho ki kal meeting hai',
 ];
+
+// Fills a list with buttons that run a command when tapped.
+function fillList(list, commands) {
+  list.replaceChildren(...commands.map((command) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = command;
+    button.addEventListener('click', () => show(command));
+    const item = document.createElement('li');
+    item.append(button);
+    return item;
+  }));
+}
+
+// History stays in this browser. Storage may be blocked or damaged; the app works without it.
+let history = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('history'));
+  if (Array.isArray(saved)) history = saved.filter((command) => typeof command === 'string');
+} catch { /* start empty */ }
+
+function setHistory(commands) {
+  history = commands;
+  fillList($('history'), history);
+  $('history-section').hidden = !history.length;
+  try {
+    localStorage.setItem('history', JSON.stringify(history));
+  } catch { /* keep it for this visit only */ }
+}
+setHistory(history);
+$('clear-history').addEventListener('click', () => setHistory([]));
 
 document.title = APP_NAME;
 $('app-name').textContent = APP_NAME;
@@ -27,10 +60,12 @@ function show(text) {
   $('open').hidden = !url;
   if (url) {
     $('open').href = url;
-    $('open').target = url.startsWith('tel:') ? '_self' : '_blank';
+    $('open').target = url.startsWith('https:') ? '_blank' : '_self';
   } else {
     $('open').removeAttribute('href');
   }
+  fillList($('suggestions'), type === 'unknown' ? closest(text, EXAMPLES) : []);
+  if (text) setHistory([text, ...history.filter((command) => command !== text)].slice(0, 10));
   $('result').hidden = false;
   $('result').scrollIntoView({ block: 'nearest' });
 }
@@ -41,15 +76,7 @@ $('form').addEventListener('submit', (event) => {
   show($('command').value.trim());
 });
 
-for (const example of EXAMPLES) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = example;
-  button.addEventListener('click', () => show(example));
-  const item = document.createElement('li');
-  item.append(button);
-  $('examples').append(item);
-}
+fillList($('examples'), EXAMPLES);
 
 const MIC_ERRORS = {
   'not-allowed': 'Mic ki permission nahi mili. Browser settings me is site ke liye mic allow karo, ya likhkar use karo.',
