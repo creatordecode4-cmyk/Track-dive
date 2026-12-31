@@ -72,6 +72,17 @@ const directions = (to, from) => ({
   say: `Google Maps par rasta khulega: ${from ? `"${from}" se` : 'tumhari location se'} "${to}" tak`,
   url: `https://www.google.com/maps/dir/?api=1${from ? `&origin=${q(from)}` : ''}&destination=${q(to)}`,
 });
+const whatsapp = (message, number, name) => {
+  const who = number ? `+${number} ke liye` : name ? `(WhatsApp me "${name}" ko tum khud chuno)` : '(kisko bhejna hai, WhatsApp me chuno)';
+  return {
+    type: 'whatsapp', message, number, name, url: `https://wa.me/${number ?? ''}?text=${q(message)}`,
+    say: `WhatsApp draft khulega ${who}: "${message}". Send tum khud dabaoge.`,
+  };
+};
+const email = (message, to, name) => ({
+  type: 'email', message, to, name, url: `mailto:${to ?? ''}?body=${q(message)}`,
+  say: `Email draft khulega ${to ? `${to} ke liye` : name ? `("${name}" ka address tum khud daloge)` : '(address tum khud daloge)'}: "${message}". Send tum khud dabaoge.`,
+});
 const website = (url) => ({ type: 'website', url, say: `Yeh website khulegi: ${url}` });
 
 function strip(text) {
@@ -241,12 +252,7 @@ function parseWhatsApp(text) {
   if (!message) {
     return incomplete('Message bhi bolo, jaise "Rahul ko WhatsApp karo ki main aa raha hoon".');
   }
-  number = number?.slice(1); // wa.me wants the number without "+"
-  const who = number ? `+${number} ke liye` : name ? `(WhatsApp me "${name}" ko tum khud chuno)` : '(kisko bhejna hai, WhatsApp me chuno)';
-  return {
-    type: 'whatsapp', message, number, name, url: `https://wa.me/${number ?? ''}?text=${q(message)}`,
-    say: `WhatsApp draft khulega ${who}: "${message}". Send tum khud dabaoge.`,
-  };
+  return whatsapp(message, number?.slice(1), name); // wa.me wants the number without "+"
 }
 
 /* ---------- email ---------- */
@@ -260,11 +266,7 @@ function parseEmail(text) {
   if (!message) return incomplete('Email me kya likhna hai? Jaise "Rahul ko email likho ki kal meeting hai".');
   // Only plain address characters, so nothing can add extra mailto fields.
   const to = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(who ?? '') ? who : undefined;
-  const name = to ? undefined : who;
-  return {
-    type: 'email', message, to, name, url: `mailto:${to ?? ''}?body=${q(message)}`,
-    say: `Email draft khulega ${to ? `${to} ke liye` : name ? `("${name}" ka address tum khud daloge)` : '(address tum khud daloge)'}: "${message}". Send tum khud dabaoge.`,
-  };
+  return email(message, to, to ? undefined : who);
 }
 
 /* ---------- maps ---------- */
@@ -312,6 +314,10 @@ export const normalise = (input) => input.toWellFormed().normalize('NFC')
   .replace(/्[\u200c\u200d]/g, '्')
   .replace(/\s+/g, ' ').trim();
 
+const QUESTION = word('^(?:what|who|when|why|how|which|tell me)|kya|kaun|kab|kyon|kyun|kais[aei]|kitn[aei]|batao|bata do|क्या|कौन|कब|क्यों|कैस[ाेी]|कितन[ाेी]|बताओ|बता दो');
+// A result with "guess: true" is a question for the assistant. The link is only a fallback.
+const guess = (result) => (result.url ? { ...result, guess: true } : unknown());
+
 export function parse(input) {
   let text = normalise(input).replace(new RegExp(`^(?:${POLITE})\\s+`.normalize('NFC'), 'iu'), '');
   if (!text) return unknown();
@@ -322,7 +328,10 @@ export function parse(input) {
   const service = findService(text);
   if (service) text = text.replace(new RegExp(`^(?:(?:${FILLER}) )+(?=${SERVICES[service]})`.normalize('NFC'), 'iu'), '');
   const sendsMessage = word(`(?:send|ko|को) (?:a |ek |एक )?(?:${MESSAGE})|^(?:${MESSAGE})(?= .+ (?:saying|that says) )|(?:${MESSAGE}) (?:bhejo|bhej do|भेजो|भेज दो)`).test(text);
-  if (service === 'whatsapp' || (!service && sendsMessage)) return parseWhatsApp(text);
+  if (service === 'whatsapp' || (!service && sendsMessage)) {
+    const asked = QUESTION.test(text) && !word(`${SAY}|ko|को|to|saying|send|call|कॉल`).test(text) && !text.includes(':');
+    return asked ? unknown() : parseWhatsApp(text); // "whatsapp business kya hai" is not a message
+  }
 
   if (service) {
     const src = SERVICES[service];
@@ -331,7 +340,9 @@ export function parse(input) {
       : text.replace(/ (?:on|in) (?:you ?tube|google)$/i, ''));
     if (!query) return parseWebsite(service);
     if (service === 'maps') return parsePlace(query) ?? maps(query);
-    return service === 'youtube' ? youtube(query) : google(query);
+    const result = service === 'youtube' ? youtube(query) : google(query);
+    const told = word(`(?:${src})(?: (?:${AT}))|(?:on|in) (?:${src})|${OPEN}|${PLAY}|${FIND}|open|play|search|find`).test(text);
+    return QUESTION.test(text) && !told ? guess(result) : result;
   }
 
   const call = parseCall(text);
@@ -341,10 +352,34 @@ export function parse(input) {
   if (!query) return unknown();
   const place = parsePlace(query);
   if (place) return place;
-  if (word(`^play|(?:${PLAY})[।.!]?$`).test(text)) return youtube(query);
-  if (word(`^(?:search|look up|find|show|tell me)|(?:${FIND}|${SHOW})(?: (?:${POLITE}))?[।.!]?$`).test(text)) return google(query);
-  if (word('^(?:what|who|when|why|how|which)|kya|kaun|kab|kyon|kyun|kais[aei]|kitn[aei]|क्या|कौन|कब|क्यों|कैस[ाेी]|कितन[ाेी]').test(text)) return google(query);
+  if (word(`^play|(?:${PLAY})[।.!]?$`).test(text)) {
+    return word('jokes?|chutkul[ae]|sha?ya?ri|kahani|story|जोक|चुटकुल[ाे]|शायरी|कहानी').test(text) ? guess(youtube(query)) : youtube(query);
+  }
+  const DISPLAY = 'dikhao|dikha do|dikhaiye|दिखाओ|दिखा दो|दिखाइए';
+  if (word(`^(?:search|look up|find|show)|(?:${FIND}|${DISPLAY})(?: (?:${POLITE}))?[।.!]?$`).test(text)) return google(query);
+  if (QUESTION.test(text) || word(`(?:${SHOW})(?: (?:${POLITE}))?[।.!]?$`).test(text)) return guess(google(query));
   return unknown();
+}
+
+/* ---------- actions suggested by the AI ---------- */
+
+const ACTIONS = {
+  youtube,
+  google,
+  maps,
+  directions: (to) => directions(to),
+  whatsapp: (message) => whatsapp(message),
+  email: (message) => email(message),
+  // Only sites from the list above, never an address written by the AI.
+  open: (name) => (SITES.some(([names]) => line(names).test(name)) ? parseWebsite(name) : null),
+};
+export const ACTION_TYPES = Object.keys(ACTIONS);
+
+// Builds the link here, so nothing the AI writes is ever used as a link. Returns null for anything unknown.
+export function buildAction(type, query) {
+  if (!Object.hasOwn(ACTIONS, type) || typeof query !== 'string') return null;
+  const clean = normalise(query).slice(0, 300).toWellFormed();
+  return clean ? ACTIONS[type](clean) : null;
 }
 
 // The 3 examples that share the most letter pairs with the text.

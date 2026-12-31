@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { closest, parse } from '../parser.js';
+import { ACTION_TYPES, buildAction, closest, parse } from '../parser.js';
 import { APP_NAME } from '../config.js';
 
 // [command, expected fields]. Only the listed fields are compared.
@@ -307,4 +307,43 @@ test('the manifest uses the configured product name', () => {
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url)));
   assert.equal(manifest.name, APP_NAME);
   assert.equal(manifest.short_name, APP_NAME);
+});
+
+test('V3 open commands: fillers are ignored, but stay inside messages', () => {
+  for (const [command, url] of [
+    ['whatsapp kholo', 'whatsapp://send'], ['व्हाट्सएप खोलो', 'whatsapp://send'], ['मुझे व्हाट्सएप खोलना है', 'whatsapp://send'],
+    ['मेरे जीमेल खोलो', 'https://mail.google.com/'], ['mera gmail kholo', 'https://mail.google.com/'],
+    ['please mujhe gmail khol do', 'https://mail.google.com/'], ['मेरा जीमेल खोलो', 'https://mail.google.com/'],
+  ]) assert.equal(parse(command).url, url, command);
+  assert.equal(parse('Rahul ko whatsapp karo ki please mujhe mera mere paise do').message, 'please mujhe mera mere paise do');
+  assert.equal(parse('राहुल को व्हाट्सएप करो कि मुझे मेरा मेरे घर ले चलो').message, 'मुझे मेरा मेरे घर ले चलो');
+});
+
+test('questions go to the assistant, commands do not', () => {
+  const forAssistant = (command) => { const r = parse(command); return r.type === 'unknown' || Boolean(r.guess); };
+  for (const command of [
+    'Koi business idea do', 'hello', 'tum kaise ho', 'startup kya hota hai', 'whatsapp business kya hai', 'mujhe ek startup idea batao',
+    'mujhe ek youtube channel shuru karna hai batao kya karu', 'ek joke sunao', 'what is a startup', 'मुझे बिज़नेस आइडिया बताओ', 'tell me a joke',
+    'kya tum meri email padh sakte ho', 'aaj ka mausam batao',
+  ]) assert.ok(forAssistant(command), command);
+  for (const command of [
+    'gmail kholo', 'whatsapp kholo', 'Jaipur ka rasta', 'youtube par lofi chalao', 'arijit ke gaane sunao', 'petrol pump near me', '25 into 4', 'call mummy',
+    'Rahul ko whatsapp karo ki tum kaise ho', 'whatsapp Rahul saying how are you', 'youtube par business kaise kare', 'google par startup kya hai search karo', 'taj mahal dikhao',
+  ]) assert.ok(!forAssistant(command), command);
+  assert.equal(parse('startup kya hota hai').url, 'https://www.google.com/search?q=startup%20kya%20hota%20hai');
+});
+
+test('AI actions: only known types, and the link is always built here', () => {
+  assert.equal(buildAction('youtube', 'lofi & jazz').url, 'https://www.youtube.com/results?search_query=lofi%20%26%20jazz');
+  assert.equal(buildAction('google', 'https://evil.example').url, 'https://www.google.com/search?q=https%3A%2F%2Fevil.example');
+  assert.equal(buildAction('directions', 'Jaipur').url, 'https://www.google.com/maps/dir/?api=1&destination=Jaipur');
+  assert.equal(buildAction('whatsapp', 'hi&phone=1').url, 'https://wa.me/?text=hi%26phone%3D1');
+  assert.equal(buildAction('email', 'hi&bcc=a@b.c').url, 'mailto:?body=hi%26bcc%3Da%40b.c');
+  assert.equal(buildAction('open', 'gmail').url, 'https://mail.google.com/');
+  for (const [type, query] of [
+    ['open', 'evil.example'], ['open', 'javascript:alert(1)'], ['open', 'gmail.evil.example'], ['call', '139'], ['constructor', 'x'], ['__proto__', 'x'],
+    [undefined, 'x'], ['google', ''], ['google', '  '], ['google', null], ['google', { a: 1 }],
+  ]) assert.equal(buildAction(type, query), null, `${type} ${query}`);
+  assert.ok(buildAction('google', `${'x'.repeat(299)}😀`).url.length < 400);
+  for (const type of ACTION_TYPES) assert.ok(buildAction(type, 'gmail').say);
 });
