@@ -25,10 +25,14 @@ Every fixed bug has a regression test in `tests/`.
 | 17 | "gmail.com kholo" opened google.com | The name was replaced by part of the wrong address | The name itself is used |
 | 18 | Phones that cannot encode sound (iOS before 26) got a video with raw PCM sound after a speed change | The library falls back to PCM, which many players cannot play in an MP4 | PCM is not allowed, the app asks to remove the sound first |
 | 19 | "shuru se 10 second kaato", "aakhri ke 5 second hatao", "awaj hatao", "पंद्रह सेकंड" were not understood | Missing phrasings | Added to the video rules |
+| 20 | "whatsapp business kya hai" drafted a WhatsApp message, and "startup kya hota hai" became a search | Every sentence with a service or question word was treated as a command | Questions go to the assistant. Google is only the fallback when the AI is not available |
 
 ## Known limits (not fixed)
 
 - "whatsapp kholo" uses the app link `whatsapp://send`. If WhatsApp is not installed, nothing happens.
+- The rate limit in `api/chat.js` is counted in memory, so it is weak. See the README for a real one.
+- The AI can be wrong, and does not know live facts.
+- Commands are not part of what the AI sees, so "wahan kya khaye" after "Jaipur ka rasta" is unclear to it.
 - Number words work only from zero to ten ("sau plus do" does not work, "100 plus 2" does).
 - "500 + 18%" is not calculated, because its meaning is unclear. "500 ka 18%" works.
 - "whatsapp Rahul" (no message) drafts the text "Rahul". The screen shows this before you tap.
@@ -42,6 +46,8 @@ Every fixed bug has a regression test in `tests/`.
 
 ## Never tested
 
+- The real Gemini service and the function on Vercel: tests use a mocked answer.
+- The real phone keyboard, and replies read aloud by a real voice.
 - Real microphone, real Hindi or English voices, noise, accents.
 - Real phones: Android, iPhone, installed app, opening the WhatsApp, YouTube and Maps apps or the dialer.
 - Video editing on a real phone: speed, heat, memory, sharing, HEVC, HDR and 4K videos. The tests used H.264, VP9, AAC and Opus in desktop Chromium.

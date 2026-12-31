@@ -2,75 +2,73 @@
 <html lang="hi-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="Bolo ya likho, sahi page ya app khulega.">
-  <meta name="theme-color" content="#1a4fd6">
-  <title>Voice launcher</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Bolo ya likho. Baat karo, ya chhote kaam karwao.">
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11131a" media="(prefers-color-scheme: dark)">
+  <title>Chat</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/192.png">
   <link rel="apple-touch-icon" href="icons/192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="chat.css">
 </head>
 <body>
-  <main>
+  <header>
     <h1 id="app-name"></h1>
-    <p>Hindi, English ya Hinglish me bolo ya likho. Main sahi page ya app ka link bana dunga.</p>
-    <noscript><p>Is app ke liye JavaScript on karna zaroori hai.</p></noscript>
+    <button type="button" id="new-chat">Naya chat</button>
+  </header>
 
-    <section id="voice" aria-label="Bolkar command do" hidden>
+  <main id="chat" tabindex="-1">
+    <noscript><p>Is app ke liye JavaScript on karna zaroori hai.</p></noscript>
+    <section id="empty" aria-label="Shuru karo" hidden>
+      <p id="greeting">Namaste! Bolo ya likho, kya karna hai?</p>
+      <ul id="chips" class="chips"></ul>
+      <p id="no-voice" class="small" hidden>Is browser me mic nahi chalta. Likhkar use karo, ya Android par Chrome try karo.</p>
+      <p class="small">Mic use karne par browser awaaz apni company (jaise Google ya Apple) ke server par bhej sakta hai.</p>
+      <section id="past" aria-labelledby="past-title" hidden>
+        <h2 id="past-title">Pichhli chats</h2>
+        <p class="small">Sirf isi phone me save hain.</p>
+        <ul id="past-list" class="past"></ul>
+        <button type="button" id="delete-chats">Saari chats mitao</button>
+      </section>
+    </section>
+    <ol id="messages" role="log" aria-label="Baatcheet"></ol>
+    <p id="thinking" role="status"></p>
+  </main>
+
+  <footer>
+    <p id="status" role="status"></p>
+    <div id="options">
+      <label id="speak-option"><input type="checkbox" role="switch" id="speak"> Bolkar jawab</label>
       <fieldset>
-        <legend>Kis bhasha me bologe?</legend>
-        <label><input type="radio" name="lang" value="hi-IN" checked> Hindi / Hinglish</label>
+        <legend class="hidden-label">Bolne ki bhasha</legend>
+        <label><input type="radio" name="lang" value="hi-IN" checked> Hindi</label>
         <label><input type="radio" name="lang" value="en-IN"> English</label>
       </fieldset>
-      <button type="button" id="mic" aria-describedby="privacy">🎤 Bolo</button>
-      <p id="privacy" class="note">Dhyan do: mic use karne par browser tumhari awaaz apni company (jaise Google ya Apple) ke server par bhej sakta hai. Nahi chahiye to neeche likho.</p>
-    </section>
-    <p id="no-voice" hidden>Is browser me bolne wala feature nahi hai. Neeche likhkar use karo. Android par Chrome me mic chal sakta hai.</p>
-    <p id="status" role="status"></p>
-
+    </div>
     <form id="form">
-      <label for="command">Ya yahan likho</label>
-      <input id="command" type="text" maxlength="500" autocomplete="off" enterkeyhint="go" placeholder="Jaipur ka rasta dikhao">
-      <button type="submit">Dekho kya hoga</button>
+      <button type="button" id="more" aria-label="Shortcuts" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <textarea id="command" rows="1" autocomplete="off" enterkeyhint="send" aria-label="Message likho" placeholder="Bolo ya likho"></textarea>
+      <span id="voice" hidden>
+        <button type="button" id="mic" aria-label="Bolo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="mic" d="M12 4a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0v-5A2.5 2.5 0 0 0 12 4zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/><path class="stop" d="M8 8h8v8H8z"/></svg>
+        </button>
+      </span>
+      <button type="submit" id="send" aria-label="Bhejo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6"/></svg>
+      </button>
     </form>
+    <p id="note" class="small">Free AI service aapke messages se apne products sudhaar sakti hai. Password, bank ya ID details mat likho.</p>
+  </footer>
 
-    <section id="result" aria-live="polite" hidden>
-      <h2>Maine yeh suna</h2>
-      <p id="heard"></p>
-      <h2 id="will">Yeh hoga</h2>
-      <p id="say"></p>
-      <a id="open" class="button" rel="noopener noreferrer">Kholo</a>
-      <ul id="suggestions" class="commands"></ul>
-    </section>
-
-    <section id="history-section" aria-labelledby="history-title" hidden>
-      <h2 id="history-title">Pichhle command</h2>
-      <p class="note">Sirf isi phone me save hain. Kahin bheje nahi jaate.</p>
-      <ul id="history" class="commands"></ul>
-      <button type="button" id="clear-history">History saaf karo</button>
-    </section>
-
-    <h2>Video edit</h2>
-    <p>Bolkar ya likhkar video kaato, speed badlo ya text lagao. Video phone se bahar nahi jaata.</p>
-    <a class="button" href="video.html">🎬 Video edit karo</a>
-
-    <section aria-labelledby="examples-title">
-      <h2 id="examples-title">Aise bolo ya likho</h2>
-      <ul id="examples" class="commands"></ul>
-    </section>
-
-    <section aria-labelledby="limits-title">
-      <h2 id="limits-title">Yeh app kya nahi kar sakti</h2>
-      <ul>
-        <li>Doosri apps ke andar button nahi daba sakti aur phone control nahi kar sakti.</li>
-        <li>Khud se message ya email nahi bhejti aur call nahi lagati. Aakhri button hamesha tum dabaoge.</li>
-        <li>Tumhare contacts nahi dekh sakti. Call ke liye number chahiye.</li>
-        <li>Bina internet ke nahi chalti.</li>
-      </ul>
-    </section>
-  </main>
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <h2 id="sheet-title">Shortcuts</h2>
+    <ul id="shortcuts"></ul>
+    <button type="button">Band karo</button>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

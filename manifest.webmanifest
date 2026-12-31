@@ -1,7 +1,7 @@
 {
   "name": "TrackDive",
   "short_name": "TrackDive",
-  "description": "Bolo ya likho, sahi page ya app khulega.",
+  "description": "Bolo ya likho. Baat karo, ya chhote kaam karwao.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

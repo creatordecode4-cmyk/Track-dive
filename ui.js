@@ -1,4 +1,4 @@
-// Page parts shared by the home screen and the video screen.
+// Page parts shared by the chat screen and the video screen.
 export const $ = (id) => document.getElementById(id);
 
 // Fills a list with buttons. Tapping one passes its command to onPick.
@@ -24,8 +24,11 @@ const MIC_ERRORS = {
   'aborted': '',
 };
 
-// Connects the mic button. onText gets the final text.
-export function setupMic(onText) {
+// Connects the mic button. onText gets the final text, onLive the text while speaking, onState true while listening.
+export function setupMic(onText, {
+  onLive = (text) => { $('status').textContent = text; },
+  onState = (on) => { $('mic').textContent = on ? '⏹ Sun raha hoon, rokne ke liye dabao' : '🎤 Bolo'; },
+} = {}) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   $('voice').hidden = !Recognition;
   $('no-voice').hidden = Boolean(Recognition);
@@ -40,7 +43,7 @@ export function setupMic(onText) {
   const setListening = (on) => {
     listening = on;
     $('mic').classList.toggle('listening', on);
-    $('mic').textContent = on ? '⏹ Sun raha hoon, rokne ke liye dabao' : '🎤 Bolo';
+    onState(on);
   };
 
   $('mic').addEventListener('click', () => {
@@ -62,7 +65,7 @@ export function setupMic(onText) {
 
   recognition.addEventListener('result', (event) => {
     heard = Array.from(event.results, (result) => result[0].transcript).join(' ').trim();
-    $('status').textContent = heard;
+    onLive(heard);
   });
   recognition.addEventListener('error', (event) => {
     failed = true;
