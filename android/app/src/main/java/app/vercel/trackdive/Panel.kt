@@ -66,7 +66,7 @@ class Panel(private val context: Context, inflater: LayoutInflater, private val 
         closed = true
         recognizer?.let {
             it.cancel() // the microphone goes off now
-            main.post(it::destroy) // cancel is a message to this thread too, so it must be handled first
+            main.postDelayed(it::destroy, 1000) // destroy disconnects the speech service, which could then miss the cancel
         }
         voice.shutdown()
         web.destroy()

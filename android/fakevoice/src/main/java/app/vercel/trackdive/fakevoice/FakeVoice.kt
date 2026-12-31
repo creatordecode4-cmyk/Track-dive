@@ -27,6 +27,11 @@ class FakeVoice : RecognitionService() {
         Log.i("FakeVoice", "cancelled")
     }
 
+    override fun onDestroy() {
+        Log.i("FakeVoice", "destroyed")
+        super.onDestroy()
+    }
+
     override fun onStopListening(listener: Callback) {
         listener.error(SpeechRecognizer.ERROR_NO_MATCH)
     }

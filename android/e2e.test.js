@@ -44,6 +44,7 @@ async function until(what, check, seconds = 30) {
   }
   shot('failed');
   console.log(log().split('\n').filter((l) => /FakeVoice|RecognitionService|SpeechRecogni/.test(l)).slice(-15).join('\n'));
+  console.log(sh(`dumpsys appops --package ${APP} --op RECORD_AUDIO`).slice(0, 3000));
   let texts = [];
   try { texts = screen().map((n) => n.text).filter(Boolean); } catch { /* the message below is enough */ }
   throw new Error(`Never happened: ${what}. On screen: ${JSON.stringify(texts)} ${last ?? ''}`);
@@ -130,11 +131,13 @@ test('tap: greeting, then the mic', async () => {
   await gone(CLOSE);
 });
 
-// At once, because Android 16 ends a silent session by itself after some seconds.
 test('the close button stops the mic', async () => {
+  const inUse = () => /Running start at/.test(sh(`dumpsys appops --package ${APP} --op RECORD_AUDIO`)); // Android's own record
   await openPanel();
+  await until('Android says the mic is in use', inUse);
   await tap(CLOSE);
   await until('the mic is off', () => count('FakeVoice: cancelled') >= 1);
+  await until('Android says the mic is free', () => !inUse());
   await see(BUBBLE);
 });
 
