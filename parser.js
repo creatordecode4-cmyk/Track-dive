@@ -181,6 +181,9 @@ function parseWebsite(text) {
   return match && URL.canParse(`https://${match[1]}`) ? website(new URL(`https://${match[1]}${match[2] ?? ''}`).href) : null;
 }
 
+// True for the home page of a site or app from the list above, not for an address the user spelled out.
+export const isKnownSite = (url) => SITES.some(([, address]) => url === (address.includes('://') ? address : `https://${address}/`));
+
 /* ---------- phone numbers, calls, WhatsApp ---------- */
 
 const PHONE = /\+?\d[\d\s().-]*\d/;
